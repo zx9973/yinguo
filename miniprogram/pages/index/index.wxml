@@ -1,0 +1,148 @@
+<!-- ============================================================
+     成员 A · 银果剧场（首页）
+     三个画面用 curView 切换：home 剧场首页 / rank 全部影片 / search 搜电影
+     ============================================================ -->
+<view class="page">
+
+  <!-- ========== 画面①：剧场首页 ========== -->
+  <view wx:if="{{curView === 'home'}}">
+
+    <!-- 开场大图区 -->
+    <view class="hero">
+      <view class="hero-deco">🎬</view>
+      <view class="hero-h1">今天，讲讲您的故事</view>
+      <view class="hero-p">小果陪您聊 10 分钟，就能拍出一部属于您的微电影</view>
+      <view class="hero-actions">
+        <button class="btn btn-light" bindtap="switchView" data-view="search">开始创作 →</button>
+        <button class="btn btn-outline" bindtap="switchView" data-view="rank">看别人的故事</button>
+      </view>
+      <view class="hero-photo">👴👵 每一段故事，都值得被看见</view>
+    </view>
+
+    <!-- 常用工具（入口按钮，落地页归其他成员） -->
+    <view class="section-head"><view class="section-title">常用工具</view></view>
+    <view class="quick-grid">
+      <view class="quick-tile" wx:for="{{quickTools}}" wx:key="key"
+            bindtap="tapQuick" data-label="{{item.label}}">
+        <view class="quick-icon">{{item.icon}}</view>
+        <view class="quick-label">{{item.label}}</view>
+      </view>
+    </view>
+
+    <!-- 搜电影入口 -->
+    <button class="search-bar" bindtap="switchView" data-view="search">🔍 搜电影、搜老友</button>
+
+    <!-- 一键看 + 排行榜入口 -->
+    <view class="theater-entry">
+      <view class="te-head">
+        <view class="te-ic">🎞️</view>
+        <view class="te-text">
+          <view class="te-title">一键看别人的故事</view>
+          <view class="te-sub">往下滑一部部看，喜欢就点收藏</view>
+        </view>
+      </view>
+      <button class="btn btn-primary" bindtap="switchView" data-view="rank">▶ 看一部</button>
+    </view>
+
+    <!-- 大家都在看：题材分类 -->
+    <view class="section-head">
+      <view class="section-title">大家都在看</view>
+      <button class="link-btn" bindtap="switchView" data-view="rank">视频排行榜 ›</button>
+    </view>
+    <scroll-view class="pill-row" scroll-x>
+      <view class="pill {{homeCat === item ? 'on' : ''}}"
+            wx:for="{{homeCats}}" wx:key="*this"
+            bindtap="chooseHomeCat" data-cat="{{item}}">{{item}}</view>
+    </scroll-view>
+
+    <!-- 影片卡片列表 -->
+    <view class="movie-list">
+      <view class="movie-card" wx:for="{{homeList}}" wx:key="id"
+            bindtap="tapMovie" data-id="{{item.id}}">
+        <view class="movie-cover" style="background:{{item.cover}}">
+          <view class="movie-tag">{{item.tag}}</view>
+          <view class="movie-play">▶</view>
+        </view>
+        <view class="movie-info">
+          <view class="movie-title">{{item.title}}</view>
+          <view class="movie-meta">{{item.author}} · {{item.views}}万次观看</view>
+        </view>
+        <view class="fav-btn" catchtap="tapFavorite">♡ 收藏</view>
+      </view>
+    </view>
+
+    <view class="page-foot">演示原型 · 页面上的数字均为示例</view>
+  </view>
+
+  <!-- ========== 画面②：全部影片排行榜 ========== -->
+  <view wx:elif="{{curView === 'rank'}}">
+    <view class="feature-head">
+      <button class="back-btn" bindtap="switchView" data-view="home">← 返回剧场</button>
+      <view class="feature-title">视频排行榜</view>
+      <view class="feature-sub">按看的人多少从高到低排好，慢慢挑一部</view>
+    </view>
+
+    <button class="search-bar" bindtap="switchView" data-view="search">🔍 搜电影、搜老友</button>
+
+    <scroll-view class="pill-row" scroll-x>
+      <view class="pill {{rankBand === item ? 'on' : ''}}"
+            wx:for="{{rankBands}}" wx:key="*this"
+            bindtap="chooseRankBand" data-cat="{{item}}">{{rankLabels[item]}}</view>
+    </scroll-view>
+
+    <view class="rank-list">
+      <view class="rank-item" wx:for="{{rankList}}" wx:key="id" wx:for-index="idx">
+        <view class="rank-badge {{idx < 3 ? 'top' : ''}}">{{idx + 1}}</view>
+        <view class="movie-card" bindtap="tapMovie" data-id="{{item.id}}">
+          <view class="movie-cover" style="background:{{item.cover}}">
+            <view class="movie-tag">{{item.tag}}</view>
+            <view class="movie-play">▶</view>
+          </view>
+          <view class="movie-info">
+            <view class="movie-title">{{item.title}}</view>
+            <view class="movie-meta">{{item.author}} · {{item.views}}万次观看</view>
+          </view>
+          <view class="fav-btn" catchtap="tapFavorite">♡ 收藏</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="page-foot">演示原型 · 影片与作者均为示例</view>
+  </view>
+
+  <!-- ========== 画面③：搜电影 ========== -->
+  <view wx:else>
+    <view class="feature-head">
+      <button class="back-btn" bindtap="switchView" data-view="home">← 返回剧场</button>
+      <view class="feature-title">搜电影</view>
+      <view class="feature-sub">找到 {{searchList.length}} 部影片</view>
+    </view>
+
+    <view class="search-box">
+      <view class="search-ic">🔍</view>
+      <input type="text" placeholder="输入片名或作者名字" value="{{keyword}}"
+             bindinput="onSearchInput" confirm-type="search" />
+      <view class="search-clear" wx:if="{{keyword}}" bindtap="clearSearch">×</view>
+    </view>
+
+    <view class="movie-list">
+      <view class="movie-card" wx:for="{{searchList}}" wx:key="id"
+            bindtap="tapMovie" data-id="{{item.id}}">
+        <view class="movie-cover" style="background:{{item.cover}}">
+          <view class="movie-tag">{{item.tag}}</view>
+          <view class="movie-play">▶</view>
+        </view>
+        <view class="movie-info">
+          <view class="movie-title">{{item.title}}</view>
+          <view class="movie-meta">{{item.author}} · {{item.views}}万次观看</view>
+        </view>
+      </view>
+      <view class="empty-tip" wx:if="{{searchList.length === 0}}">没找到相关影片，换个词试试</view>
+    </view>
+
+    <view class="page-foot">演示原型 · 数据均为示例</view>
+  </view>
+
+  <!-- 通用提示条 -->
+  <view class="toast" wx:if="{{toast}}">{{toast}}</view>
+</view>
