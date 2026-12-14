@@ -1,0 +1,39 @@
+<view class="page">
+
+    <!-- 加载中 -->
+    <view class="state-card" wx:if="{{viewState === 'loading'}}">
+        <view class="spinner"></view>
+        <text class="state-title">正在加载</text>
+    </view>
+
+    <!-- 找不到这条数据（比如 id 传错了） -->
+    <view class="state-card" wx:elif="{{viewState === 'error'}}">
+        <text class="state-icon">!</text>
+        <text class="state-title">内容不存在</text>
+        <text class="state-desc">可能这条数据已经被删除了。</text>
+        <button class="primary-button" bindtap="handleBack">返回列表</button>
+    </view>
+
+    <!-- 正文 -->
+    <view wx:else>
+        <view class="meta">
+            <text class="tag">{{tag}}</text>
+            <text class="time">{{createdAt}}</text>
+        </view>
+
+        <text class="detail-title">{{title}}</text>
+
+        <!-- 正文是一个数组，每循环一次输出一段 -->
+        <view class="body">
+            <text class="para" wx:for="{{content}}" wx:key="*this">{{item}}</text>
+        </view>
+
+        <view class="actions">
+            <view class="action-button {{liked ? 'action-button-on' : ''}}" bindtap="handleToggleLike">
+                {{liked ? '已收藏' : '收藏'}}
+            </view>
+            <view class="action-button" bindtap="handleBack">返回列表</view>
+        </view>
+    </view>
+
+</view>
