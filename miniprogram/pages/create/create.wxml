@@ -1,0 +1,430 @@
+<!-- pages/create/create.wxml -->
+<!-- 拍电影核心链路：5 个画面共用本页，靠 data.step 切换，不拆页面 -->
+<view class="page">
+
+  <!-- ===== 顶部栏 ===== -->
+  <view class="topbar">
+    <view class="brand">
+      <view class="brand-logo"></view>
+      <text class="brand-name">银果</text>
+    </view>
+    <view class="top-actions">
+      <view class="top-pill">标准</view>
+      <view class="top-pill {{readOn ? 'pill-on' : ''}}" bindtap="toggleRead">
+        <view class="speaker"></view>
+        <text>朗读</text>
+      </view>
+      <view class="top-pill">小果</view>
+      <view class="top-pill pill-round" bindtap="askGuo">?</view>
+    </view>
+  </view>
+
+  <!-- ===== 中间滚动内容 ===== -->
+  <scroll-view class="content" scroll-y="true">
+
+    <!-- 第 1~3 步共用的标题和三步进度 -->
+    <block wx:if="{{step <= 3}}">
+      <view class="hero">
+        <view wx:if="{{step === 1}}" class="hero-title">我要拍电影</view>
+        <view wx:elif="{{step === 2}}" class="hero-title">第 2 步 · 和小果说说话</view>
+        <view wx:else class="hero-title">第 3 步 · 准备开拍</view>
+        <view wx:if="{{step === 1}}" class="hero-sub">跟着小果走，三步就能拍好一部电影</view>
+        <view wx:elif="{{step === 2}}" class="hero-sub">不用打字，想到什么说什么就行</view>
+        <view wx:else class="hero-sub">照片、故事都齐了，改个名字就能开拍</view>
+      </view>
+      <view class="steps">
+        <view class="step-item {{step === 1 ? 'active' : ''}} {{step > 1 ? 'done' : ''}}" data-step="1" bindtap="onStepTap">
+          <view class="step-circle">1</view>
+          <view class="step-name">上传照片</view>
+        </view>
+        <view class="step-item {{step === 2 ? 'active' : ''}} {{step > 2 ? 'done' : ''}}" data-step="2" bindtap="onStepTap">
+          <view class="step-circle">2</view>
+          <view class="step-name">说一说</view>
+        </view>
+        <view class="step-item {{step === 3 ? 'active' : ''}}" data-step="3" bindtap="onStepTap">
+          <view class="step-circle">3</view>
+          <view class="step-name">确认脚本</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ========== 画面 1：选照片 ========== -->
+    <view wx:if="{{step === 1}}" class="card">
+      <view class="card-title">第 1 步 · 上传老照片</view>
+      <view class="card-desc">点下面这块地方，从手机里选 1-3 张正面照。五官清楚，拍出来最像您。</view>
+
+      <view class="upload-box" bindtap="addFakePhoto">
+        <view class="upload-icon">
+          <view class="upload-arrow">↑</view>
+          <view class="upload-tray"></view>
+        </view>
+        <view class="upload-main">点这里上传照片</view>
+        <view class="upload-sub">也可以让子女帮忙传</view>
+      </view>
+
+      <view wx:if="{{photoList.length > 0}}" class="photo-list">
+        <view class="photo-item" wx:for="{{photoList}}" wx:key="id">
+          <view class="photo-pic"></view>
+          <view class="photo-name">{{item.name}}</view>
+          <view class="photo-del" data-id="{{item.id}}" catchtap="removePhoto">×</view>
+        </view>
+      </view>
+
+      <!-- 隐私说明，大字写在上传区下面 -->
+      <view class="privacy-line">只用来做您的形象，不公开、随时能删</view>
+
+      <view class="row-btns">
+        <view class="row-btn" bindtap="toggleTextInput">
+          <view class="mini-icon mini-text"><view class="mini-line"></view><view class="mini-line short"></view></view>
+          <text>上传文字</text>
+        </view>
+        <view class="row-btn" bindtap="takePhoto">
+          <view class="mini-icon mini-cam"><view class="cam-lens"></view></view>
+          <text>现场拍一张</text>
+        </view>
+      </view>
+
+      <!-- 写好的脚本 / 日记，可直接上传 -->
+      <view wx:if="{{showTextInput}}" class="text-panel">
+        <textarea class="text-area" value="{{storyText}}" bindinput="onStoryInput" maxlength="1000" placeholder="把写好的稿子贴进来，也可以直接在这里写" placeholder-class="ph" />
+        <view class="small-btn" bindtap="uploadTextFile">上传这段文字（示例）</view>
+      </view>
+
+      <!-- 文字素材汇总：先看前 200 字 -->
+      <view wx:if="{{textMat.status !== '未上传'}}" class="mat-box">
+        <view class="mat-head">
+          <view class="mat-tag">文</view>
+          <view class="mat-name">文字素材</view>
+          <view class="mat-status">{{textMat.status}}</view>
+          <view class="mat-source">来自{{textMat.from}}</view>
+        </view>
+        <view class="mat-preview">{{textPreview}}</view>
+        <view class="mat-count">共 {{textMat.text.length}} 字</view>
+        <view class="small-btn" bindtap="toggleTextInput">修改文字</view>
+      </view>
+
+      <!-- 低频上传方式收进折叠 -->
+      <view class="ways" bindtap="toggleMoreWays">
+        <view class="ways-text">其他上传方式 · 示例照片 / 家人代传 / 照片怎么用</view>
+        <view class="ways-more">其他方式 {{showMoreWays ? '▴' : '▾'}}</view>
+      </view>
+      <view wx:if="{{showMoreWays}}" class="ways-panel">
+        <view class="way-item" data-way="sample" bindtap="chooseWay">先用示例照片试一试</view>
+        <view class="way-item" data-way="family" bindtap="chooseWay">请家人帮我传（代传授权）</view>
+        <view class="way-item" data-way="help" bindtap="chooseWay">照片会怎么用？</view>
+      </view>
+
+      <view class="big-btn" bindtap="nextFromUpload">
+        <text>下一步，和小果说说话</text><text class="btn-arrow">→</text>
+      </view>
+    </view>
+
+    <!-- ========== 画面 2：讲故事 ========== -->
+    <view wx:elif="{{step === 2}}">
+      <!-- 小果先问两句 -->
+      <view class="say-card say-ask">
+        <view class="say-ask-head">
+          <view class="say-avatar">果</view>
+          <view>
+            <view class="say-b">小果想先问您两句</view>
+            <view class="say-s">您说的每一句，小果都会记下来。</view>
+          </view>
+        </view>
+        <view class="say-q" wx:for="{{questions}}" wx:key="*this">{{index + 1}}. {{item}}</view>
+      </view>
+
+      <!-- 按住大圆按钮说话 -->
+      <view class="say-card record-panel">
+        <view class="say-sec">轮到您说了</view>
+        <view class="record-time {{recording ? 'recording' : 'idle'}}">{{recText}}</view>
+        <view class="mic-btn {{recording ? 'mic-on' : ''}}" bindtouchstart="startRecord" bindtouchend="endRecord">
+          <view class="mic-icon"><view class="mic-head"></view><view class="mic-arc"></view><view class="mic-stem"></view></view>
+        </view>
+        <view class="say-s">说完松手，小果帮您变成文字。</view>
+      </view>
+
+      <!-- 转成的话，可以改 -->
+      <view class="say-card transcript">
+        <view class="say-sec">转成的话，可以改<view class="say-count">{{transcript.length}} 字</view></view>
+        <textarea class="text-area" value="{{transcript}}" bindinput="onTranscriptInput" maxlength="1000" placeholder="按住上面的圆按钮说话，也可以直接在这里打字" placeholder-class="ph" />
+        <view class="small-btn" bindtap="saveDraft">先存草稿，回来接着讲</view>
+      </view>
+
+      <view class="big-btn" bindtap="nextFromStory">
+        <text>说完了，下一步</text><text class="btn-arrow">→</text>
+      </view>
+    </view>
+
+    <!-- ========== 画面 3：确认脚本 / 开拍 ========== -->
+    <view wx:elif="{{step === 3}}">
+      <!-- 简单模式 / 改细节 -->
+      <view class="s3-mode-bar">
+        <view class="s3-mode-btn {{step3Simple ? 'on' : ''}}" data-mode="simple" bindtap="toggleStep3Mode">✓ 简单模式（推荐）</view>
+        <view class="s3-mode-btn {{!step3Simple ? 'on' : ''}}" data-mode="detail" bindtap="toggleStep3Mode">我要改细节</view>
+      </view>
+
+      <!-- 核对清单 -->
+      <view class="card check-card">
+        <view class="card-title">都准备好了 ✓</view>
+        <view class="card-desc">小果把您的照片、故事和台词都整理好了，核对一下就行。</view>
+        <view wx:if="{{step3Simple}}" class="s3-easy-sum">照片 {{photoList.length}} 张 · 故事 1 段 · 声音 1 段，都齐了</view>
+        <view wx:else class="check-list">
+          <view class="check-row"><view class="ck-ic">✓</view><view class="ck-name">照片和故事</view><view class="ck-val">{{photoList.length}} 张 · 1 段</view></view>
+          <view class="check-row"><view class="ck-ic">✓</view><view class="ck-name">片名</view><view class="ck-val">可修改</view></view>
+          <view class="check-row"><view class="ck-ic">✓</view><view class="ck-name">人物 · 声音 · 台词</view><view class="ck-val">{{script.length}} 幕</view></view>
+        </view>
+        <view class="story-link" bindtap="toggleOverview">分段看看故事（{{script.length}} 段）›</view>
+        <view wx:if="{{showOverview}}" class="overview">
+          <view class="scene-item" wx:for="{{script}}" wx:key="t" data-i="{{index}}" bindtap="toggleScene">
+            <view class="scene-head"><view class="scene-idx">{{index + 1}}</view><view class="scene-t">{{item.t}}</view><view class="scene-arrow">{{openScene === index ? '▴' : '▾'}}</view></view>
+            <view class="scene-p">{{item.p}}</view>
+            <view wx:if="{{openScene === index}}" class="scene-full">{{item.full}}</view>
+            <view wx:if="{{openScene === index}}" class="small-btn" catchtap="saveScene">保存这一段</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 片名，最多 18 个字 -->
+      <view class="card title-card">
+        <view class="title-head">
+          <view class="title-mark">名</view>
+          <view>
+            <view class="card-title">给电影起个名字</view>
+            <view class="card-desc">这个名字会显示在剧场里，不满意就改。</view>
+          </view>
+        </view>
+        <view class="title-input-wrap">
+          <input class="title-input" value="{{movieTitle}}" bindinput="onTitleInput" maxlength="18" placeholder="给电影起个名字" placeholder-class="ph" />
+        </view>
+        <view class="title-foot"><text>不超过 18 个字</text><text>{{movieTitle.length}}/18</text></view>
+      </view>
+
+      <!-- 改细节：人物 / 声音 / 台词 -->
+      <view wx:if="{{!step3Simple}}">
+        <view class="s3-more">
+          <view class="s3-summary" bindtap="toggleEditMore">想改人物、声音或台词？{{showEditMore ? '▴' : '▾'}}</view>
+          <view wx:if="{{showEditMore}}" class="s3-body">
+            <view class="s3-block">
+              <view class="block-title">人物形象 · 3 个方案</view>
+              <view class="block-sub">小果用您传的照片做的，第 1 个最像您。</view>
+              <view class="avatar-options">
+                <view class="avatar-opt {{avatar === index ? 'sel' : ''}}" wx:for="{{[0, 1, 2]}}" wx:key="*this" data-i="{{item}}" bindtap="chooseAvatar">
+                  <view class="avatar-art av{{item}}"></view>
+                  <view class="avatar-label">方案 {{item + 1}}{{avatar === item ? ' · 已选' : ''}}</view>
+                </view>
+              </view>
+              <view class="small-btn" bindtap="chooseAvatar" data-i="0">重新做一版（示例）</view>
+            </view>
+            <view class="s3-block">
+              <view class="block-title">声音 · 已学会</view>
+              <view class="voice-card">
+                <view class="play-round" bindtap="tryVoice">▶</view>
+                <view>
+                  <view class="voice-b">按下听听像不像</view>
+                  <view class="voice-s">不满意可以回第 2 步重录一段</view>
+                </view>
+              </view>
+              <view class="small-btn" bindtap="redoVoice">重新录一段</view>
+            </view>
+            <view class="s3-block">
+              <view class="block-title">故事台词 · {{script.length}} 幕</view>
+              <view class="scene-item" wx:for="{{script}}" wx:key="t">
+                <view class="scene-head"><view class="scene-idx">{{index + 1}}</view><view class="scene-t">{{item.t}}</view></view>
+                <view class="scene-p">{{item.p}}</view>
+              </view>
+              <view class="small-btn" bindtap="toggleEditLineFromStep3">改一改台词</view>
+            </view>
+          </view>
+        </view>
+
+        <view class="s3-more">
+          <view class="s3-summary" bindtap="toggleCollab">素材汇总 · 邀请一起拍{{showCollab ? '▴' : '▾'}}</view>
+          <view wx:if="{{showCollab}}" class="s3-body">
+            <view class="seg-meta">照片 {{photoList.length}} 张 · 本人　文字 {{textMat.status !== '未上传' ? textMat.text.length + ' 字' : '0 字'}} · {{textMat.from}}　语音 1 段 · 本人</view>
+            <view class="small-btn" bindtap="chooseWay" data-way="family">邀请一起拍（示例）</view>
+          </view>
+        </view>
+
+        <view class="s3-more">
+          <view class="s3-summary" bindtap="toggleQuality">生成前，先看看质量怎么查{{showQuality ? '▴' : '▾'}}</view>
+          <view wx:if="{{showQuality}}" class="s3-body">
+            <view class="block-sub">小果会检查：故事有没有讲对、前后接不接得上、话听不听懂、字幕清不清楚。</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="tbd-block">提交前提醒：请勿提交他人隐私、虚假信息或违规内容。</view>
+
+      <!-- 简单模式：一个超大主按钮 -->
+      <block wx:if="{{step3Simple}}">
+        <view class="big-btn" bindtap="startGenerate">
+          <text>开始拍</text><text class="btn-arrow">→</text>
+        </view>
+        <view class="s3-easy-links">
+          <view class="s3-easy-more" bindtap="toggleStep3Mode">想改人物、声音或台词？</view>
+          <view class="s3-easy-more" bindtap="backToStory">说错了，重说一次</view>
+        </view>
+      </block>
+      <!-- 详细模式 -->
+      <block wx:else>
+        <view class="two-btn">
+          <view class="outline-btn" bindtap="backToStory">我再改一改</view>
+          <view class="primary-half" bindtap="startGenerate">都没问题，开始拍</view>
+        </view>
+      </block>
+    </view>
+
+    <!-- ========== 画面 4：生成中 ========== -->
+    <view wx:elif="{{step === 4}}">
+      <view class="hero">
+        <view class="hero-title">生成中，可以先去逛逛</view>
+        <view class="hero-sub">小果正在给您拍电影，做好会提醒您，不用一直盯着</view>
+      </view>
+      <view class="card status-card">
+        <view class="status-title">小果正在给您拍电影</view>
+        <view class="status-desc">根据您确认的脚本，正在一帧一帧地画，别着急。</view>
+        <view class="gen-ring" style="background: conic-gradient(#F2A03C {{progress * 3.6}}deg, #FBE4C7 0);">
+          <view class="gen-ring-in">
+            <view class="gen-num">{{progress}}%</view>
+            <view class="gen-step">第 {{genIdx + 1}} 步 / 共 5 步</view>
+          </view>
+        </view>
+        <view class="gen-desc">{{genDesc}}</view>
+        <view class="gen-steps">
+          <view class="gen-item {{index < genIdx ? 'ok' : (index === genIdx ? 'doing' : '')}}" wx:for="{{genNames}}" wx:key="*this"><view class="gen-dot"></view>{{item}}</view>
+        </view>
+        <view class="scene-state">
+          <view class="scene-box {{index < sceneIdx ? 'done' : (index === sceneIdx ? 'doing' : '')}}" wx:for="{{sceneNames}}" wx:key="*this">{{item}}
+            <view class="scene-state-t">{{index < sceneIdx ? '已生成' : (index === sceneIdx ? '合成中' : '排队中')}}</view>
+          </view>
+        </view>
+      </view>
+      <view class="tbd-block">生成失败时，会告诉您是素材不足、网络中断还是生成服务异常，并提供「重试」和「返回修改」。</view>
+      <view class="outline-btn btn-block" bindtap="goBrowse">先去逛逛，好了叫我</view>
+      <view class="outline-btn btn-block" bindtap="showFailDemo">看看失败时会怎么提示</view>
+      <view class="page-foot">正在做的五件事：分镜、形象、画面、配音、成片</view>
+    </view>
+
+    <!-- ========== 画面 5：成片发布 ========== -->
+    <view wx:else>
+      <view class="hero">
+        <view class="hero-title">电影做好了，您看看</view>
+        <view class="hero-sub">满意就发布，让老朋友看看您的故事。</view>
+      </view>
+      <view wx:if="{{browsed}}" class="status-banner">您刚去逛了逛，成片已经自动存到「作品」。</view>
+
+      <view class="video-box" bindtap="togglePlay">
+        <view class="video-poster">
+          <view class="poster-photo poster-p1"></view>
+          <view class="poster-photo poster-p2"></view>
+          <view class="poster-photo poster-p3"></view>
+          <view class="poster-caption">{{movieTitle}}</view>
+        </view>
+        <view class="play-badge">▶ 02:15</view>
+        <view wx:if="{{!playing}}" class="play-btn">▶</view>
+        <view wx:else class="playing-tag">示例播放中（假数据）</view>
+      </view>
+
+      <view class="done-title">《{{movieTitle}}》</view>
+      <view class="done-meta">银果出品 · 由您创作　主角 张桂芬 · 时长 2 分 15 秒</view>
+
+      <!-- 先选谁能看 -->
+      <view class="card pub-card">
+        <view class="card-title">这一步，先选谁能看</view>
+        <view class="scope-row">
+          <view class="scope-pill {{visibleScope === 'all' ? 'on' : ''}}" data-scope="all" bindtap="setScope">所有人</view>
+          <view class="scope-pill {{visibleScope === 'family' ? 'on' : ''}}" data-scope="family" bindtap="setScope">仅我的家人</view>
+        </view>
+        <view class="card-desc">选「仅我的家人」，家族以外的人就看不到这部片子。</view>
+      </view>
+
+      <!-- 唯一主操作 -->
+      <view class="big-btn" bindtap="publish">
+        <text>{{published ? '已发布到银果剧场' : '发布到银果剧场'}}</text><text class="btn-arrow">→</text>
+      </view>
+
+      <!-- 次要操作 -->
+      <view class="pub-minor">
+        <view bindtap="listen">先收听一下</view>
+        <view bindtap="download">下载到手机</view>
+        <view bindtap="share">分享到朋友圈</view>
+        <view bindtap="toggleEditLine">改台词（只改文字）</view>
+      </view>
+
+      <!-- 改台词：只改文字，画面和声音不变 -->
+      <view wx:if="{{editingLine}}" class="line-panel">
+        <view class="say-sec">想改哪句就改哪句</view>
+        <view class="line-row" wx:for="{{script}}" wx:key="t">
+          <view class="line-label">{{item.t}}</view>
+          <input class="line-input" value="{{item.p}}" data-i="{{index}}" bindinput="onLineInput" />
+        </view>
+        <view class="small-btn" bindtap="saveLine">保存台词（示例）</view>
+      </view>
+
+      <!-- 收费方式折叠：规则待确认 -->
+      <view class="s3-more">
+        <view class="s3-summary" bindtap="togglePublishMode">收费方式（规则待确认）▾</view>
+        <view wx:if="{{showPublishMode}}" class="s3-body">
+          <view class="pay-row {{publishMode === 'free' ? 'sel' : ''}}" data-mode="free" bindtap="setPublishMode">免费观看（推荐）</view>
+          <view class="pay-row {{publishMode === 'paid' ? 'sel' : ''}}" data-mode="paid" bindtap="setPublishMode">付费观看（待确认，当前仅演示）</view>
+        </view>
+      </view>
+
+      <view class="back-btn" bindtap="restart">再拍一部</view>
+    </view>
+
+  </scroll-view>
+
+  <!-- ===== 悬浮「问小果」 ===== -->
+  <view class="ask-float" bindtap="askGuo">
+    <view class="ask-icon">果</view>
+    <text class="ask-text">问小果</text>
+    <view class="ask-badge">?</view>
+  </view>
+
+  <!-- ===== 底部导航 ===== -->
+  <view class="tabbar">
+    <view class="tab {{activeTab === 0 ? 'tab-on' : ''}}" data-tab="0" bindtap="tabTap">
+      <view class="tab-ico ico-home"></view>
+      <text class="tab-text">银果剧场</text>
+    </view>
+    <view class="tab {{activeTab === 1 ? 'tab-on' : ''}}" data-tab="1" bindtap="tabTap">
+      <view class="tab-ico ico-film"><view class="film-hole h1"></view><view class="film-hole h2"></view></view>
+      <text class="tab-text">拍电影</text>
+    </view>
+    <view class="tab {{activeTab === 2 ? 'tab-on' : ''}}" data-tab="2" bindtap="tabTap">
+      <view class="tab-ico ico-works"></view>
+      <text class="tab-text">作品</text>
+    </view>
+    <view class="tab {{activeTab === 3 ? 'tab-on' : ''}}" data-tab="3" bindtap="tabTap">
+      <view class="tab-ico ico-user"></view>
+      <text class="tab-text">个人中心</text>
+    </view>
+  </view>
+
+  <!-- ===== 照片怎么用（隐私说明弹窗） ===== -->
+  <view wx:if="{{showPrivacy}}" class="modal-mask" bindtap="closePrivacy">
+    <view class="modal-card" catchtap="noop">
+      <view class="modal-title">照片会怎么用？</view>
+      <view class="modal-row">只用来生成您的人物形象，不做别的用途</view>
+      <view class="modal-row">不会公开，也不会提供给广告商家</view>
+      <view class="modal-row">随时可以在「作品」里删除</view>
+      <view class="modal-row">不会传？可以让子女帮忙，或拨打 400-800-1958</view>
+      <view class="big-btn" bindtap="closePrivacy">我知道了</view>
+    </view>
+  </view>
+
+  <!-- ===== 生成失败提示弹窗 ===== -->
+  <view wx:if="{{showFailTip}}" class="modal-mask" bindtap="closeFail">
+    <view class="modal-card" catchtap="noop">
+      <view class="modal-title">这次没拍成</view>
+      <view class="modal-row">原因：素材不足（示例）。已经选好的照片不用再传一遍。</view>
+      <view class="big-btn" bindtap="retryGenerate">重试</view>
+      <view class="back-btn" bindtap="closeFail">返回修改</view>
+    </view>
+  </view>
+
+  <!-- ===== 轻提示 ===== -->
+  <view wx:if="{{showToast}}" class="toast">{{toastText}}</view>
+
+</view>
